@@ -102,8 +102,17 @@ export interface SearchConfig {
   minScore: number;
   /** Only surface jobs posted within this many days (default 14; 0 = no limit). */
   maxAgeDays?: number;
+  /**
+   * Visa-sponsorship filter (see sponsorship.ts):
+   *   "any"   — no filtering (default).
+   *   "maybe" — hide jobs that explicitly rule out sponsorship (keep offers + silent).
+   *   "only"  — keep only jobs that explicitly offer sponsorship.
+   */
+  sponsorship?: "any" | "maybe" | "only";
   /** Negative keywords: if any appears in the title, drop the job. */
   excludeTitleKeywords?: string[];
+  /** Company blacklist: drop jobs whose company name contains any of these. */
+  excludeCompanies?: string[];
 }
 
 /** Per-source configuration. Keys are read from env; see .env.example. */
@@ -127,6 +136,8 @@ export interface SourcesConfig {
   adzuna?: { enabled: boolean; country?: string };
   usajobs?: { enabled: boolean };
   serpapi?: { enabled: boolean; location?: string };
+  /** JSearch (RapidAPI) — aggregates LinkedIn/Indeed/Glassdoor via Google for Jobs. */
+  jsearch?: { enabled: boolean };
 }
 
 export interface AppConfig {

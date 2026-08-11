@@ -2,7 +2,9 @@
 import { loadConfig, loadEnv, isPlaceholderProfile, uploadedResumePath, env } from "./config.ts";
 import { allJobs, allApplications, getJob, getLastDiscovery } from "./store.ts";
 import { readMaterial } from "./materials.ts";
-import { withinMaxAge, matchesLocation } from "./rank.ts";
+import { withinMaxAge, matchesLocation, matchesSponsorship, allowedCompany } from "./rank.ts";
+import { detectSponsorship, type Sponsorship } from "./sponsorship.ts";
+import { atsKeywordGaps } from "./ats.ts";
 import { ALL_SOURCES } from "./sources/index.ts";
 import { isDirectSource, isAssistable } from "./source-meta.ts";
 import { activeProfile, listProfiles, type ProfileInfo } from "./profiles.ts";
@@ -21,6 +23,8 @@ export interface JobCard {
   direct: boolean;
   /** True when assisted-apply can pre-fill this job's form (known ATS). */
   assistable: boolean;
+  /** Visa-sponsorship signal read from the posting ("unknown" = not mentioned). */
+  sponsorship: Sponsorship;
   score: number;
   matchedKeywords: string[];
   postedAt?: string;
@@ -32,6 +36,8 @@ export interface QueueCard extends JobCard {
   note?: string;
   resume: string;
   coverLetter: string;
+  /** Emphasised posting terms missing from the résumé (ATS keyword gaps). */
+  atsGaps: string[];
 }
 
 export interface SourceState {
@@ -84,6 +90,7 @@ const SOURCE_KEYS: Record<string, string[]> = {
   reed: ["REED_API_KEY"],
   adzuna: ["ADZUNA_APP_ID", "ADZUNA_APP_KEY"],
   serpapi: ["SERPAPI_KEY"],
+  jsearch: ["JSEARCH_API_KEY"],
   usajobs: ["USAJOBS_API_KEY", "USAJOBS_EMAIL"],
 };
 
@@ -98,6 +105,7 @@ function toCard(job: Job): JobCard {
     source: job.source,
     direct: isDirectSource(job.source),
     assistable: isAssistable(job.url, job.source),
+    sponsorship: detectSponsorship(job.description),
     score: job.score,
     matchedKeywords: job.matchedKeywords,
     postedAt: job.postedAt,
@@ -114,6 +122,8 @@ export function getDashboardState(): DashboardState {
     .filter((j) => !queuedIds.has(j.id))
     .filter((j) => withinMaxAge(j, config.search.maxAgeDays))
     .filter((j) => matchesLocation(j, config.search))
+    .filter((j) => matchesSponsorship(j, config.search))
+    .filter((j) => allowedCompany(j, config.search))
     .sort((a, b) => b.score - a.score)
     .slice(0, JOB_LIST_LIMIT)
     .map(toCard);
@@ -126,12 +136,14 @@ export function getDashboardState(): DashboardState {
     // Only queued cards display materials — skip the disk reads for the
     // applied/skipped history, which grows without bound over time.
     const showMaterials = a.status === "queued";
+    const resume = showMaterials ? readMaterial(a.resumePath) : "";
     queue.push({
       ...toCard(job),
       status: a.status,
       note: a.note,
-      resume: showMaterials ? readMaterial(a.resumePath) : "",
+      resume,
       coverLetter: showMaterials ? readMaterial(a.coverLetterPath) : "",
+      atsGaps: showMaterials ? atsKeywordGaps(job.description, resume).missing.slice(0, 8) : [],
     });
   }
   queue.sort((a, b) => b.score - a.score);

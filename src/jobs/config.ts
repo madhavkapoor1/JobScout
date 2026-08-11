@@ -101,6 +101,7 @@ function validate(c: AppConfig): void {
   c.search.remoteOnly ??= false;
   // Only surface jobs posted within this many days; 0 = no limit.
   c.search.maxAgeDays ??= 14;
+  c.search.sponsorship ??= "any";
   c.sources ??= {};
 }
 

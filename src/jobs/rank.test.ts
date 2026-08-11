@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scoreJob, passesFilters, withinMaxAge, matchesLocation } from "./rank.ts";
+import { scoreJob, passesFilters, withinMaxAge, matchesLocation, allowedCompany } from "./rank.ts";
 import type { AppConfig, Job } from "./types.ts";
 
 function config(overrides: Partial<AppConfig["search"]> = {}, skills: string[] = []): AppConfig {
@@ -200,4 +200,15 @@ test("matchesLocation: worldwide-remote is dropped unless the user opts into rem
 test("matchesLocation: a remote role that also names a chosen place still passes", () => {
   const s = config({ regions: ["canada"] }).search;
   assert.equal(matchesLocation(job({ location: "Remote - Canada", remote: true }), s), true);
+});
+
+test("allowedCompany: blacklist drops matching companies (case-insensitive substring)", () => {
+  const s = config({ excludeCompanies: ["Acme", "Recruiter Ltd"] }).search;
+  assert.equal(allowedCompany(job({ company: "ACME Corp" }), s), false);
+  assert.equal(allowedCompany(job({ company: "Best Recruiter Ltd" }), s), false);
+  assert.equal(allowedCompany(job({ company: "Wayve" }), s), true);
+});
+
+test("allowedCompany: empty blacklist allows everything", () => {
+  assert.equal(allowedCompany(job({ company: "Anyone" }), config().search), true);
 });

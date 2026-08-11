@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { DashboardState } from "../jobs/dashboard.ts";
 import { REGIONS } from "../jobs/regions.ts";
 import { FIELD_PRESETS, type FieldPreset } from "../jobs/presets.ts";
+import { ATS_PACKS, type AtsPack } from "../jobs/ats-companies.ts";
 import {
   saveProfileAction,
   saveKeysAction,
@@ -35,7 +36,7 @@ const emptyExp = (): ExpRow => ({ title: "", company: "", start: "", end: "", bu
 const emptyEdu = (): EduRow => ({ degree: "", school: "", year: "" });
 
 type ToggleKey =
-  | "reed" | "themuse" | "adzuna" | "serpapi"
+  | "reed" | "themuse" | "adzuna" | "serpapi" | "jsearch"
   | "remotive" | "remoteok" | "arbeitnow" | "jobicy" | "himalayas" | "hackernews";
 
 // Keyless boards (top group) are on by default and need no setup. The keyed
@@ -51,8 +52,9 @@ const KEYLESS_TOGGLES: { key: ToggleKey; label: string; hint: string }[] = [
   { key: "hackernews", label: "Hacker News “Who is hiring”", hint: "Monthly startup roles, often remote. Tech-leaning." },
 ];
 const KEYED_TOGGLES: { key: ToggleKey; label: string; hint: string }[] = [
+  { key: "serpapi", label: "Google Jobs — any country ⭐", hint: "Via SerpAPI — the universal source; reaches any field/country incl. Dubai/UAE. Free tier key." },
+  { key: "jsearch", label: "JSearch — LinkedIn/Indeed/Glassdoor", hint: "One key that aggregates the big boards (LinkedIn, Indeed, Glassdoor) via Google for Jobs. Free tier on RapidAPI." },
   { key: "adzuna", label: "Adzuna (UK, Canada, India, US…)", hint: "Broad all-industry aggregator — auto-targets your chosen countries. Free API key." },
-  { key: "serpapi", label: "Google Jobs — incl. Dubai/UAE", hint: "Via SerpAPI — the only source that reaches the UAE. Free tier key." },
   { key: "reed", label: "Reed.co.uk (UK)", hint: "UK's biggest board, strong for legal & all sectors. Free API key." },
 ];
 
@@ -107,7 +109,9 @@ export default function ProfileForm({
   const [remoteOnly, setRemoteOnly] = useState(s.remoteOnly);
   const [minScore, setMinScore] = useState(String(s.minScore ?? 12));
   const [maxAgeDays, setMaxAgeDays] = useState(String(s.maxAgeDays ?? 14));
+  const [sponsorship, setSponsorship] = useState<"any" | "maybe" | "only">(s.sponsorship ?? "any");
   const [exclude, setExclude] = useState((s.excludeTitleKeywords ?? []).join(", "));
+  const [excludeCompanies, setExcludeCompanies] = useState((s.excludeCompanies ?? []).join(", "));
 
   const [gh, setGh] = useState(state.sourceCompanies.greenhouse.join(", "));
   const [lv, setLv] = useState(state.sourceCompanies.lever.join(", "));
@@ -116,6 +120,7 @@ export default function ProfileForm({
   const [feeds, setFeeds] = useState(state.sourceCompanies.customFeeds.join("\n"));
   const [toggles, setToggles] = useState<Record<ToggleKey | "usajobs", boolean>>({
     reed: enabled("reed"),
+    jsearch: enabled("jsearch"),
     themuse: enabled("themuse"),
     adzuna: enabled("adzuna"),
     serpapi: enabled("serpapi"),
@@ -185,10 +190,13 @@ export default function ProfileForm({
         remoteOnly,
         minScore: Number(minScore) || 0,
         maxAgeDays: Number(maxAgeDays),
+        sponsorship,
         excludeTitleKeywords: splitCsv(exclude),
+        excludeCompanies: splitCsv(excludeCompanies),
       },
       sources: {
         reed: toggles.reed,
+        jsearch: toggles.jsearch,
         themuse: toggles.themuse,
         adzuna: toggles.adzuna,
         serpapi: toggles.serpapi,
@@ -212,6 +220,19 @@ export default function ProfileForm({
     setKeywords(preset.keywords.join(", "));
     if (preset.exclude?.length) setExclude(preset.exclude.join(", "));
     setMsg({ kind: "ok", text: `Filled in ${preset.label} keywords — edit them, pick your countries, then Save.` });
+  }
+
+  // Merge a starter pack's handles into the ATS fields (dedup, keep existing).
+  function addPack(pack: AtsPack) {
+    const merge = (existing: string, extra?: string[]) => {
+      const have = new Set(splitCsv(existing).map((h) => h.toLowerCase()));
+      const added = (extra ?? []).filter((h) => !have.has(h.toLowerCase()));
+      return [...splitCsv(existing), ...added].join(", ");
+    };
+    setGh((v) => merge(v, pack.handles.greenhouse));
+    setLv((v) => merge(v, pack.handles.lever));
+    setAh((v) => merge(v, pack.handles.ashby));
+    setMsg({ kind: "ok", text: `Added the ${pack.label} companies — click Save profile to use them.` });
   }
 
   function save() {
@@ -415,8 +436,21 @@ export default function ProfileForm({
             </select>
           </Field>
         </div>
+        <Field
+          label="Visa sponsorship"
+          hint="For international roles that need a work visa. “Might sponsor” hides jobs that explicitly say no; “Must offer sponsorship” keeps only jobs that clearly say they’ll sponsor (far fewer — most postings don’t mention it). Every job is tagged so you can see the signal either way."
+        >
+          <select className={inputClass} value={sponsorship} onChange={(e) => setSponsorship(e.target.value as "any" | "maybe" | "only")}>
+            <option value="any">Show all jobs (don’t filter by sponsorship)</option>
+            <option value="maybe">Might sponsor — hide jobs that rule it out</option>
+            <option value="only">Must offer sponsorship (explicitly)</option>
+          </select>
+        </Field>
         <Field label="Exclude titles containing" hint="Comma-separated. Jobs whose title contains these are dropped.">
           <input className={inputClass} value={exclude} onChange={(e) => setExclude(e.target.value)} placeholder="intern, principal" />
+        </Field>
+        <Field label="Exclude companies" hint="Comma-separated. Never show jobs from these companies — your current employer, agencies, or places you've been rejected.">
+          <input className={inputClass} value={excludeCompanies} onChange={(e) => setExcludeCompanies(e.target.value)} placeholder="Acme Corp, Recruiter Ltd" />
         </Field>
         <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
           <input type="checkbox" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} className="h-4 w-4 rounded" />
@@ -508,9 +542,30 @@ export default function ProfileForm({
 
         <details className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
           <summary className="cursor-pointer text-sm font-medium text-zinc-600 dark:text-zinc-400">
-            Advanced: pull from specific company career pages (optional — not needed)
+            Company career pages — direct-apply jobs (optional, recommended)
           </summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+
+          <div className="mt-3">
+            <p className="text-xs text-zinc-500">
+              <strong>Starter packs</strong> — one click adds a batch of well-known companies&apos;
+              career pages. These are the cleanest jobs: you apply on the company&apos;s own form.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {ATS_PACKS.map((pack) => (
+                <button
+                  type="button"
+                  key={pack.id}
+                  title={pack.hint}
+                  onClick={() => addPack(pack)}
+                  className="rounded-full border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-700 transition hover:border-emerald-400 hover:text-emerald-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                >
+                  + {pack.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Field label="Greenhouse handles" hint="from boards.greenhouse.io/<handle>">
               <input className={inputClass} value={gh} onChange={(e) => setGh(e.target.value)} />
             </Field>
@@ -563,6 +618,12 @@ const KEY_FIELDS: { env: string; label: string; hint: string; url: string }[] = 
     label: "Google Jobs (SerpAPI) — the universal one ⭐",
     hint: "Pulls Google Jobs for ANY country and ANY profession — the single key that makes this work anywhere. Also the only source that reaches Dubai/UAE. Free tier.",
     url: "https://serpapi.com/",
+  },
+  {
+    env: "JSEARCH_API_KEY",
+    label: "JSearch (RapidAPI) — LinkedIn/Indeed/Glassdoor",
+    hint: "One RapidAPI key that aggregates the big job boards. Sign up on RapidAPI, subscribe to JSearch (free tier), and copy your X-RapidAPI-Key.",
+    url: "https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch",
   },
   {
     env: "ANTHROPIC_API_KEY",

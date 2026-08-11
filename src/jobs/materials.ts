@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { TEMPLATE_DIR, dataDir } from "./config.ts";
-import { aiCoverLetter } from "./ai.ts";
+import { aiCoverLetter, aiTailorResume, type TailoredResume } from "./ai.ts";
 import { extractResearchPhrase } from "./research.ts";
 import type { Job, Profile } from "./types.ts";
 
@@ -76,11 +76,15 @@ function coverParagraphs(job: Job, profile: Profile): { hook: string; contributi
 /**
  * Build the flat token map fed to templates. Everything is a precomputed string,
  * so templates only need simple {{token}} substitution — no template engine.
+ * `tailored` (from the AI, optional) overrides the summary and skill ordering
+ * for this specific job; the factual sections (experience, education) never change.
  */
-function buildContext(job: Job, profile: Profile): Record<string, string> {
+function buildContext(job: Job, profile: Profile, tailored?: TailoredResume): Record<string, string> {
+  const summary = tailored?.summary || profile.summary;
+  const skills = tailored?.skills?.length ? tailored.skills : profile.skills;
   const matched = job.matchedKeywords.length
     ? job.matchedKeywords.join(", ")
-    : profile.skills.slice(0, 8).join(", ");
+    : skills.slice(0, 8).join(", ");
 
   const experienceText = profile.experience
     .map((e) => {
@@ -117,8 +121,8 @@ function buildContext(job: Job, profile: Profile): Record<string, string> {
     "profile.phone": profile.phone ?? "",
     "profile.location": profile.location ?? "",
     "profile.contact": contact,
-    "profile.summary": profile.summary,
-    "profile.skills": profile.skills.join(", "),
+    "profile.summary": summary,
+    "profile.skills": skills.join(", "),
     "profile.links": links,
     "profile.experience": experienceText,
     "profile.education": educationText,
@@ -161,19 +165,20 @@ export interface GeneratedMaterials {
 /**
  * Render resume + cover letter for a job and write them under
  * <profile>/applications/<id>/. When an Anthropic key is configured, the cover
- * letter is AI-written for this specific job; the {{token}} template is the
- * offline fallback (and always used for the resume).
+ * letter is AI-written and the résumé's summary + skill emphasis are tailored to
+ * the posting (facts unchanged); offline, both fall back to the {{token}} template.
+ * The two AI calls run concurrently.
  */
 export async function generateMaterials(job: Job, profile: Profile): Promise<GeneratedMaterials> {
-  const ctx = buildContext(job, profile);
+  const [cover, tailored] = await Promise.all([aiCoverLetter(job, profile), aiTailorResume(job, profile)]);
+  const ctx = buildContext(job, profile, tailored);
   const resume = render(loadTemplate("resume.md"), ctx);
-  const cover =
-    (await aiCoverLetter(job, profile)) ?? render(loadTemplate("cover-letter.md"), ctx);
+  const coverText = cover ?? render(loadTemplate("cover-letter.md"), ctx);
 
   const dir = resolve(applicationsDir(), job.id);
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, "resume.md"), resume);
-  writeFileSync(resolve(dir, "cover-letter.md"), cover);
+  writeFileSync(resolve(dir, "cover-letter.md"), coverText);
 
   return {
     resumePath: `applications/${job.id}/resume.md`,

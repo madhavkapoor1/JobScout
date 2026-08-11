@@ -53,29 +53,78 @@
       "legal counsel",
       "trainee solicitor"
     ],
-    "regions": ["uk"],
+    "regions": [
+      "uk"
+    ],
     "locations": [],
     "remoteOnly": false,
     "minScore": 12,
     "maxAgeDays": 14,
-    "excludeTitleKeywords": ["partner", "head of legal"]
+    "excludeTitleKeywords": [
+      "partner",
+      "head of legal"
+    ],
+    "sponsorship": "any",
+    "excludeCompanies": []
   },
   "sources": {
-    "reed": { "enabled": true },
-    "themuse": { "enabled": true, "category": "Legal Services" },
-    "adzuna": { "enabled": true, "country": "gb" },
-    "serpapi": { "enabled": true, "location": "United Kingdom" },
-    "greenhouse": { "companies": ["monzo", "gocardless", "trustpilot", "wayve", "tide"] },
-    "lever": { "companies": [] },
-    "ashby": { "companies": [] },
-    "workable": { "companies": [] },
-    "remotive": { "enabled": true },
-    "remoteok": { "enabled": true },
-    "arbeitnow": { "enabled": true },
-    "jobicy": { "enabled": true },
-    "himalayas": { "enabled": true },
-    "customfeeds": { "urls": [] },
-    "hackernews": { "enabled": false, "monthsBack": 1 },
-    "usajobs": { "enabled": false }
+    "reed": {
+      "enabled": true
+    },
+    "themuse": {
+      "enabled": true,
+      "category": "Legal Services"
+    },
+    "adzuna": {
+      "enabled": true,
+      "country": "gb"
+    },
+    "serpapi": {
+      "enabled": true,
+      "location": "United Kingdom"
+    },
+    "greenhouse": {
+      "companies": [
+        "monzo",
+        "gocardless",
+        "trustpilot",
+        "wayve",
+        "tide"
+      ]
+    },
+    "lever": {
+      "companies": []
+    },
+    "ashby": {
+      "companies": []
+    },
+    "workable": {
+      "companies": []
+    },
+    "remotive": {
+      "enabled": true
+    },
+    "remoteok": {
+      "enabled": true
+    },
+    "arbeitnow": {
+      "enabled": true
+    },
+    "jobicy": {
+      "enabled": true
+    },
+    "himalayas": {
+      "enabled": true
+    },
+    "customfeeds": {
+      "urls": []
+    },
+    "hackernews": {
+      "enabled": false,
+      "monthsBack": 1
+    },
+    "usajobs": {
+      "enabled": false
+    }
   }
 }

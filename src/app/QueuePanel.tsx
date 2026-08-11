@@ -239,6 +239,24 @@ function QueueItemCard({
         </p>
       )}
 
+      {item.atsGaps.length > 0 && (
+        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-900/60 dark:bg-amber-950/40">
+          <p className="text-xs font-medium text-amber-800 dark:text-amber-200">
+            Terms this posting emphasises that aren’t in your résumé:
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {item.atsGaps.map((k) => (
+              <span key={k} className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                {k}
+              </span>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+            Add the ones that genuinely apply to you (in your profile skills or CV) to improve ATS screening — don’t add anything you can’t back up.
+          </p>
+        </div>
+      )}
+
       <div className="mt-4">
         <div className="mb-2 flex items-center gap-2">
           <div className="flex rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-900">

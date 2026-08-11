@@ -1,5 +1,6 @@
 import { locationInRegions, includesGlobal } from "./regions.ts";
 import { parseLocations } from "./locations.ts";
+import { detectSponsorship } from "./sponsorship.ts";
 import { isDirectSource } from "./source-meta.ts";
 import type { AppConfig, Job, SearchConfig } from "./types.ts";
 
@@ -115,13 +116,35 @@ export function matchesLocation(job: Job, search: SearchConfig): boolean {
   return false;
 }
 
-/** Apply hard filters (usable url, freshness, remote-only, location, excluded titles, on-topic title, min score). */
+/**
+ * Sponsorship gate. "any" keeps everything; "maybe" drops only jobs that
+ * explicitly rule sponsorship out (silent jobs stay — most postings say
+ * nothing); "only" keeps just the jobs that explicitly offer it.
+ */
+export function matchesSponsorship(job: Job, search: SearchConfig): boolean {
+  const mode = search.sponsorship ?? "any";
+  if (mode === "any") return true;
+  const signal = detectSponsorship(job.description);
+  return mode === "only" ? signal === "yes" : signal !== "no";
+}
+
+/** True unless the job's company is on the user's blacklist (case-insensitive substring). */
+export function allowedCompany(job: Job, search: SearchConfig): boolean {
+  const blocked = search.excludeCompanies ?? [];
+  if (!blocked.length) return true;
+  const company = (job.company || "").toLowerCase();
+  return !blocked.some((c) => c && company.includes(c.toLowerCase()));
+}
+
+/** Apply hard filters (usable url, freshness, remote-only, location, sponsorship, company, excluded titles, on-topic title, min score). */
 export function passesFilters(job: Job, config: AppConfig): boolean {
   const { search } = config;
   if (!job.url) return false; // nothing to apply to
   if (!withinMaxAge(job, search.maxAgeDays)) return false;
   if (search.remoteOnly && !job.remote) return false;
   if (!matchesLocation(job, search)) return false;
+  if (!matchesSponsorship(job, search)) return false;
+  if (!allowedCompany(job, search)) return false;
 
   const title = job.title;
   if (search.excludeTitleKeywords?.length) {

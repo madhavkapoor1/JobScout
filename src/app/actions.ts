@@ -42,13 +42,16 @@ export interface ProfilePayload {
     remoteOnly: boolean;
     minScore: number;
     maxAgeDays: number;
+    sponsorship: "any" | "maybe" | "only";
     excludeTitleKeywords: string[];
+    excludeCompanies: string[];
   };
   sources: {
     reed: boolean;
     themuse: boolean;
     adzuna: boolean;
     serpapi: boolean;
+    jsearch: boolean;
     greenhouse: string[];
     lever: string[];
     ashby: string[];
@@ -374,6 +377,9 @@ function mergeConfig(current: AppConfig, p: ProfilePayload): AppConfig {
   const maxAgeDaysRaw = Number(p.search.maxAgeDays);
   const maxAgeDays =
     Number.isFinite(maxAgeDaysRaw) && maxAgeDaysRaw >= 0 ? Math.round(maxAgeDaysRaw) : 14;
+  const sponsorship = (["any", "maybe", "only"] as const).includes(p.search.sponsorship)
+    ? p.search.sponsorship
+    : "any";
 
   return {
     profile,
@@ -384,7 +390,9 @@ function mergeConfig(current: AppConfig, p: ProfilePayload): AppConfig {
       remoteOnly: !!p.search.remoteOnly,
       minScore: Number(p.search.minScore) || 0,
       maxAgeDays,
+      sponsorship,
       excludeTitleKeywords: cleanList(p.search.excludeTitleKeywords),
+      excludeCompanies: cleanList(p.search.excludeCompanies),
     },
     sources: {
       reed: { enabled: !!p.sources.reed },
@@ -412,6 +420,7 @@ function mergeConfig(current: AppConfig, p: ProfilePayload): AppConfig {
         enabled: !!p.sources.serpapi,
         location: current.sources.serpapi?.location ?? "United Kingdom",
       },
+      jsearch: { enabled: !!p.sources.jsearch },
     },
   };
 }

@@ -156,6 +156,16 @@ export default function JobsPanel({
                         ✓ Direct apply
                       </span>
                     )}
+                    {job.sponsorship === "yes" && (
+                      <span className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-sky-950/50 dark:text-sky-300" title="This posting mentions visa sponsorship">
+                        ✓ Sponsors visa
+                      </span>
+                    )}
+                    {job.sponsorship === "no" && (
+                      <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" title="This posting says it does not offer sponsorship">
+                        ✗ No sponsorship
+                      </span>
+                    )}
                     <span className="ml-2 uppercase tracking-wide text-[11px] text-zinc-400">
                       {job.source}
                     </span>

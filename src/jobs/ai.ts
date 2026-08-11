@@ -84,3 +84,75 @@ export async function aiCoverLetter(job: Job, profile: Profile): Promise<string 
     return undefined;
   }
 }
+
+export interface TailoredResume {
+  /** A summary paragraph rewritten to foreground overlap with this job. */
+  summary: string;
+  /** The candidate's OWN skills, reordered so job-relevant ones come first. */
+  skills: string[];
+}
+
+/**
+ * Tailor the résumé's summary + skill emphasis to a specific posting. Strictly
+ * grounded: it may rephrase and reprioritise, but must not invent skills or
+ * experience the candidate doesn't have. Returns undefined when AI is
+ * unavailable or the response can't be trusted (callers use the profile as-is).
+ */
+export async function aiTailorResume(job: Job, profile: Profile): Promise<TailoredResume | undefined> {
+  const apiKey = env("ANTHROPIC_API_KEY");
+  if (!apiKey) return undefined;
+
+  const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
+  const description = job.description.slice(0, 6000);
+  const ownSkills = profile.skills.map((s) => s.toLowerCase());
+
+  try {
+    const response = await client.messages.create({
+      model: MODEL,
+      max_tokens: 900,
+      thinking: { type: "adaptive" },
+      system:
+        "You tailor a candidate's résumé to a specific job to improve ATS screening — honestly. " +
+        "You may rephrase the summary and reorder/select from the candidate's EXISTING skills to foreground what this job needs. " +
+        "You must NEVER invent skills, tools, employers, or achievements the candidate did not list. Every skill you return must come from the candidate's own skill list. " +
+        "Reply with ONLY a JSON object: {\"summary\": string (2-3 sentences), \"skills\": string[] (the candidate's own skills, most job-relevant first)}. No markdown, no commentary.",
+      messages: [
+        {
+          role: "user",
+          content:
+            `Tailor this candidate's summary and skill emphasis for the job below.\n\n` +
+            `# Candidate\n${profileSummary(profile)}\n\n` +
+            `# Job\nTitle: ${job.title}\nCompany: ${job.company}\n\nDescription:\n${description}\n\n` +
+            `Return JSON only. The "skills" array must be a reordering/subset of the candidate's listed skills — do not add any new ones.`,
+        },
+      ],
+    });
+
+    const text = response.content
+      .filter((b) => b.type === "text")
+      .map((b) => b.text)
+      .join("")
+      .trim();
+    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+    const parsed = JSON.parse(json) as { summary?: unknown; skills?: unknown };
+
+    const summary = typeof parsed.summary === "string" ? parsed.summary.trim() : "";
+    // Safety net: keep only skills the candidate actually has, so the model can
+    // never smuggle in a fabricated one even if the prompt is ignored.
+    const skills = Array.isArray(parsed.skills)
+      ? parsed.skills
+          .map((s) => String(s).trim())
+          .filter((s) => ownSkills.includes(s.toLowerCase()))
+      : [];
+    if (!summary || !skills.length) return undefined;
+
+    // Append any of the candidate's skills the model dropped, so nothing is lost.
+    const chosen = new Set(skills.map((s) => s.toLowerCase()));
+    for (const s of profile.skills) if (!chosen.has(s.toLowerCase())) skills.push(s);
+
+    return { summary, skills };
+  } catch (err) {
+    console.warn(`  [ai] résumé tailoring for "${job.title}" failed: ${(err as Error).message}`);
+    return undefined;
+  }
+}
