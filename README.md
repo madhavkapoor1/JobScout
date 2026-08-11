@@ -12,6 +12,27 @@ no account required.
 Works **out of the box with zero setup** thanks to several keyless job boards, and scales up to
 country-specific, all-industry coverage when you add a free API key or two.
 
+<!-- To add a screenshot: drop an image at docs/screenshot.png and uncomment the line below.
+![Job Applier](docs/screenshot.png) -->
+
+## Features
+
+- **17 job sources**, one engine — keyless remote boards, company ATS boards (Greenhouse/Lever/
+  Ashby/Workable), and keyed aggregators including **Google Jobs** (SerpAPI) and **JSearch**, which
+  pulls **LinkedIn / Indeed / Glassdoor** listings through one legitimate API (no scraping).
+- **Transparent ranking** — a readable 0–100 keyword score, no black-box "AI match".
+- **AI-tailored materials** (optional, with an Anthropic key): a cover letter *and* a résumé whose
+  summary + skill emphasis are rewritten per job — and it can never invent a skill you don't have.
+- **ATS keyword gaps** — each prepared application shows the posting's emphasised terms missing
+  from your résumé, so you can add the ones that genuinely apply.
+- **Real filters** — location (city/country, a true filter), freshness, minimum match score,
+  **visa sponsorship** (offers / rules-out / silent, with per-job badges), and a **company
+  blacklist**.
+- **Batch assisted-apply** — opens your ready applications on their real forms (Greenhouse, Lever,
+  Ashby, Workable) with your details, CV, and cover letter pre-filled. It never auto-submits — you
+  review and send.
+- **Multi-profile** — several people share one install, each with their own data.
+
 > **The included example is configured for UK legal roles** (paralegal / compliance, broadening
 > into ESG & legal-tech) — but nothing is field- or country-specific. Set your own keywords,
 > countries, and skills in the **Profile** tab and it retargets to any field, anywhere — and each
@@ -102,10 +123,15 @@ self-disables (logged, never fatal) when it lacks a key or config.
 
 | Source | Key(s) | Notes |
 | --- | --- | --- |
+| `serpapi` | `SERPAPI_KEY` | Google Jobs — the universal source; any field/country incl. **Dubai/UAE** |
+| `jsearch` | `JSEARCH_API_KEY` | One RapidAPI key aggregating **LinkedIn / Indeed / Glassdoor** via Google for Jobs |
 | `adzuna` | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Broad all-industry aggregator; auto-targets your chosen countries (UK, Canada, India, US, Australia, Germany, Singapore, NZ) |
-| `serpapi` | `SERPAPI_KEY` | Google Jobs — the **only** source that reaches **Dubai/UAE** |
 | `reed` | `REED_API_KEY` | Reed.co.uk — best UK coverage incl. legal & on-site firms |
 | `usajobs` | `USAJOBS_API_KEY`, `USAJOBS_EMAIL` | US federal jobs (off by default) |
+
+> **Company career-page starter packs:** in Profile → *Company career pages*, one-click buttons
+> (Tech, Fintech, UK, AI, Health) add batches of well-known companies' ATS handles — the cleanest,
+> quota-free, direct-apply jobs.
 
 The keyless boards are remote-leaning. For **on-site/local** roles in a specific country, add the
 relevant key:
@@ -192,11 +218,28 @@ match inside unrelated words. Tune the weights there, or the thresholds (`minSco
 
 ## Materials
 
-The **resume** is template + variable fill — `templates/resume.md` with `{{token}}` placeholders
-(e.g. `{{job.title}}`, `{{profile.experience}}`). The **cover letter** is AI-written per job when an
-`ANTHROPIC_API_KEY` is set, falling back to `templates/cover-letter.md` offline. Rendered per job
-into the active profile's `applications/<jobId>/`. If you upload a PDF CV, it's used as-is for the
-attachment. Edit the templates to change the fallback output.
+Rendered per job into the active profile's `applications/<jobId>/`.
+
+- **Cover letter** — AI-written for the specific job (three short paragraphs, grounded in a real
+  line from the posting) when an `ANTHROPIC_API_KEY` is set; falls back to `templates/cover-letter.md`
+  offline.
+- **Résumé** — `templates/resume.md` with `{{token}}` fill. With an Anthropic key, the summary is
+  rewritten and the candidate's **own** skills are reordered to the posting (`src/jobs/ai.ts`); a
+  hard filter drops any skill not already in the profile, so it can't fabricate one. Factual
+  sections (experience, education) are never changed.
+- **ATS keyword gaps** (`src/jobs/ats.ts`, pure/offline) — each prepared application lists the
+  posting's emphasised terms missing from the résumé, so you can add the ones that truly apply.
+
+If you upload a PDF CV, it's used as-is for the attachment. Edit the templates to change the
+offline fallback output.
+
+## Filters
+
+Beyond keywords and score, `src/jobs/rank.ts` gates each job on: **location** (chosen cities/
+countries — a real filter, with remote included only if you pick Global/Remote), **freshness**
+(`maxAgeDays`), **minimum match score**, **visa sponsorship** (`src/jobs/sponsorship.ts` — a
+three-state signal, filterable to "might sponsor" / "must offer", with per-job badges), a
+**company blacklist** (`excludeCompanies`), and **excluded title keywords**.
 
 ## Architecture
 
