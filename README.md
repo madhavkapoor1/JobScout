@@ -49,10 +49,16 @@ Then, in the browser:
 
 1. **Profile** — your details, skills, the job keywords you want, and the **countries/regions** to
    search. Optionally upload your CV (PDF). Click *Save*.
-2. **Find Jobs** — jobs appear ranked by fit (it auto-checks for fresh ones when you open the app).
+   <img width="853" height="971" alt="image" src="https://github.com/user-attachments/assets/d02f6973-730f-4e26-9dff-7fe809f20f5f" />
+
+3. **Find Jobs** — jobs appear ranked by fit (it auto-checks for fresh ones when you open the app).
    Click *Prepare application* on the ones you like.
-3. **Review & Apply** — copy your tailored cover letter, or click *Assisted apply* to open the
+   <img width="840" height="943" alt="image" src="https://github.com/user-attachments/assets/56537964-3a95-40a6-bbf1-1997a58bae9d" />
+
+5. **Review & Apply** — copy your tailored cover letter, or click *Assisted apply* to open the
    form pre-filled, finish any custom questions + CAPTCHA, and submit.
+   <img width="818" height="915" alt="image" src="https://github.com/user-attachments/assets/dd6856b3-097e-4993-b7ca-2bf7ef8cb38f" />
+
 
 Everything is stored locally. **Several people can share one install**: use the *"Who's
 applying?"* switcher in the header to add a person — each profile keeps its own details, searches,
