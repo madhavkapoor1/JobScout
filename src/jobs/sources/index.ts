@@ -16,6 +16,7 @@ import { serpapi } from "./serpapi.ts";
 import { reed } from "./reed.ts";
 import { themuse } from "./themuse.ts";
 import { jsearch } from "./jsearch.ts";
+import { thejobsapi } from "./thejobsapi.ts";
 
 /** Every available source. Add new sources here and they're picked up everywhere. */
 export const ALL_SOURCES: JobSource[] = [
@@ -24,6 +25,7 @@ export const ALL_SOURCES: JobSource[] = [
   themuse,
   serpapi,
   jsearch,
+  thejobsapi,
   greenhouse,
   lever,
   ashby,

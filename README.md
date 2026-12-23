@@ -17,7 +17,7 @@ country-specific, all-industry coverage when you add a free API key or two.
 
 ## Features
 
-- **17 job sources**, one engine — keyless remote boards, company ATS boards (Greenhouse/Lever/
+- **18 job sources**, one engine — keyless remote boards, company ATS boards (Greenhouse/Lever/
   Ashby/Workable), and keyed aggregators including **Google Jobs** (SerpAPI) and **JSearch**, which
   pulls **LinkedIn / Indeed / Glassdoor** listings through one legitimate API (no scraping).
 - **Transparent ranking** — a readable 0–100 keyword score, no black-box "AI match".
@@ -134,6 +134,7 @@ self-disables (logged, never fatal) when it lacks a key or config.
 | `adzuna` | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Broad all-industry aggregator; auto-targets your chosen countries (UK, Canada, India, US, Australia, Germany, Singapore, NZ) |
 | `reed` | `REED_API_KEY` | Reed.co.uk — best UK coverage incl. legal & on-site firms |
 | `usajobs` | `USAJOBS_API_KEY`, `USAJOBS_EMAIL` | US federal jobs (off by default) |
+| `thejobsapi` | `THEJOBSAPI_KEY` | [The Jobs API](https://thejobsapi.com) — postings from employers' own career sites and ATS boards in the US, Canada, UK, Australia and Germany, with full descriptions. **Paid, with a 14-day free trial** (off by default) |
 
 > **Company career-page starter packs:** in Profile → *Company career pages*, one-click buttons
 > (Tech, Fintech, UK, AI, Health) add batches of well-known companies' ATS handles — the cleanest,
@@ -148,6 +149,14 @@ relevant key:
    or edit `.env` by hand if you prefer (`cp .env.example .env`).
 3. Tick the source in the Profile tab and search again. The tab shows a "✓ key added" /
    "key needed" badge next to each keyed source.
+
+**The Jobs API (paid):** unlike the keys above, [The Jobs API](https://thejobsapi.com) is a paid
+service with a 14-day free trial ([sign up](https://thejobsapi.com/sign-up),
+[pricing](https://thejobsapi.com/pricing)). It stays off until you tick it *and* add
+`THEJOBSAPI_KEY`. It searches job titles for your keywords in each selected country it covers (US,
+Canada, UK, Australia, Germany) and is skipped when none of those is selected. Every job it returns
+counts against your plan, so one search fetches at most 100 jobs in total — change that with
+`sources.thejobsapi.maxJobs` in your profile's `config.json`.
 
 **AI-written cover letters:** add an `ANTHROPIC_API_KEY` in the same section and every prepared
 cover letter is written by Claude for that specific job (~a penny per letter). Without it,

@@ -36,7 +36,7 @@ const emptyExp = (): ExpRow => ({ title: "", company: "", start: "", end: "", bu
 const emptyEdu = (): EduRow => ({ degree: "", school: "", year: "" });
 
 type ToggleKey =
-  | "reed" | "themuse" | "adzuna" | "serpapi" | "jsearch"
+  | "reed" | "themuse" | "adzuna" | "serpapi" | "jsearch" | "thejobsapi"
   | "remotive" | "remoteok" | "arbeitnow" | "jobicy" | "himalayas" | "hackernews";
 
 // Keyless boards (top group) are on by default and need no setup. The keyed
@@ -56,6 +56,7 @@ const KEYED_TOGGLES: { key: ToggleKey; label: string; hint: string }[] = [
   { key: "jsearch", label: "JSearch — LinkedIn/Indeed/Glassdoor", hint: "One key that aggregates the big boards (LinkedIn, Indeed, Glassdoor) via Google for Jobs. Free tier on RapidAPI." },
   { key: "adzuna", label: "Adzuna (UK, Canada, India, US…)", hint: "Broad all-industry aggregator — auto-targets your chosen countries. Free API key." },
   { key: "reed", label: "Reed.co.uk (UK)", hint: "UK's biggest board, strong for legal & all sectors. Free API key." },
+  { key: "thejobsapi", label: "The Jobs API — employer career sites (paid)", hint: "Jobs from employers' own career sites and ATS boards in the US, Canada, UK, Australia and Germany, with full descriptions. Paid API key with a 14-day free trial; each job fetched counts against the plan (capped at 100 per search)." },
 ];
 
 export default function ProfileForm({
@@ -121,6 +122,7 @@ export default function ProfileForm({
   const [toggles, setToggles] = useState<Record<ToggleKey | "usajobs", boolean>>({
     reed: enabled("reed"),
     jsearch: enabled("jsearch"),
+    thejobsapi: enabled("thejobsapi"),
     themuse: enabled("themuse"),
     adzuna: enabled("adzuna"),
     serpapi: enabled("serpapi"),
@@ -197,6 +199,7 @@ export default function ProfileForm({
       sources: {
         reed: toggles.reed,
         jsearch: toggles.jsearch,
+        thejobsapi: toggles.thejobsapi,
         themuse: toggles.themuse,
         adzuna: toggles.adzuna,
         serpapi: toggles.serpapi,
@@ -626,6 +629,12 @@ const KEY_FIELDS: { env: string; label: string; hint: string; url: string }[] = 
     url: "https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch",
   },
   {
+    env: "THEJOBSAPI_KEY",
+    label: "The Jobs API — employer career sites (paid, free trial)",
+    hint: "Jobs straight from employers' own career sites in the US, Canada, UK, Australia and Germany. A paid API with a 14-day free trial — sign up, create a key and paste it here.",
+    url: "https://thejobsapi.com/sign-up",
+  },
+  {
     env: "ANTHROPIC_API_KEY",
     label: "Claude (Anthropic) — AI cover letters",
     hint: "With this key, each cover letter is written by AI for that specific job (≈ a penny per letter). Without it, letters use the standard template.",
@@ -668,9 +677,10 @@ function ApiKeysSection({
         real listings for whatever field and country you set in your profile, anywhere in the world.
       </div>
       <p className="text-xs text-zinc-500">
-        Each key is free (or has a free tier) and takes about two minutes to get — click a name to
-        open its signup page. Keys are stored only on this computer and shared by everyone using
-        this app. Saved keys are never shown; paste a new value to replace one.
+        Each key is free (or has a free tier) unless marked paid, and takes about two minutes to
+        get — click a name to open its signup page. Keys are stored only on this computer and
+        shared by everyone using this app. Saved keys are never shown; paste a new value to
+        replace one.
       </p>
       <div className="space-y-3">
         {KEY_FIELDS.map(({ env, label, hint, url }) => (

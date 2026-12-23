@@ -52,6 +52,7 @@ export interface ProfilePayload {
     adzuna: boolean;
     serpapi: boolean;
     jsearch: boolean;
+    thejobsapi: boolean;
     greenhouse: string[];
     lever: string[];
     ashby: string[];
@@ -421,6 +422,10 @@ function mergeConfig(current: AppConfig, p: ProfilePayload): AppConfig {
         location: current.sources.serpapi?.location ?? "United Kingdom",
       },
       jsearch: { enabled: !!p.sources.jsearch },
+      thejobsapi: {
+        enabled: !!p.sources.thejobsapi,
+        maxJobs: current.sources.thejobsapi?.maxJobs,
+      },
     },
   };
 }

@@ -91,6 +91,7 @@ const SOURCE_KEYS: Record<string, string[]> = {
   adzuna: ["ADZUNA_APP_ID", "ADZUNA_APP_KEY"],
   serpapi: ["SERPAPI_KEY"],
   jsearch: ["JSEARCH_API_KEY"],
+  thejobsapi: ["THEJOBSAPI_KEY"],
   usajobs: ["USAJOBS_API_KEY", "USAJOBS_EMAIL"],
 };
 
