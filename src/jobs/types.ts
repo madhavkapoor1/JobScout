@@ -139,11 +139,11 @@ export interface SourcesConfig {
   /** JSearch (RapidAPI) — aggregates LinkedIn/Indeed/Glassdoor via Google for Jobs. */
   jsearch?: { enabled: boolean };
   /**
-   * The Jobs API (paid, free trial) — employer career-site and ATS postings for
-   * the US, Canada, UK, Australia and Germany. Every job returned counts against
+   * The Jobs API offers a keyless US sample or full account access in
+   * the US, Canada, UK, Australia and Germany. Each account result counts against
    * the plan, so `maxJobs` caps what one discovery run fetches (default 100).
    */
-  thejobsapi?: { enabled: boolean; maxJobs?: number };
+  thejobsapi?: { enabled: boolean; mode?: "sample" | "account"; maxJobs?: number };
 }
 
 export interface AppConfig {

@@ -36,7 +36,7 @@ const emptyExp = (): ExpRow => ({ title: "", company: "", start: "", end: "", bu
 const emptyEdu = (): EduRow => ({ degree: "", school: "", year: "" });
 
 type ToggleKey =
-  | "reed" | "themuse" | "adzuna" | "serpapi" | "jsearch" | "thejobsapi"
+  | "reed" | "themuse" | "adzuna" | "serpapi" | "jsearch"
   | "remotive" | "remoteok" | "arbeitnow" | "jobicy" | "himalayas" | "hackernews";
 
 // Keyless boards (top group) are on by default and need no setup. The keyed
@@ -56,7 +56,6 @@ const KEYED_TOGGLES: { key: ToggleKey; label: string; hint: string }[] = [
   { key: "jsearch", label: "JSearch — LinkedIn/Indeed/Glassdoor", hint: "One key that aggregates the big boards (LinkedIn, Indeed, Glassdoor) via Google for Jobs. Free tier on RapidAPI." },
   { key: "adzuna", label: "Adzuna (UK, Canada, India, US…)", hint: "Broad all-industry aggregator — auto-targets your chosen countries. Free API key." },
   { key: "reed", label: "Reed.co.uk (UK)", hint: "UK's biggest board, strong for legal & all sectors. Free API key." },
-  { key: "thejobsapi", label: "The Jobs API — employer career sites (paid)", hint: "Jobs from employers' own career sites and ATS boards in the US, Canada, UK, Australia and Germany, with full descriptions. Paid API key with a 14-day free trial; each job fetched counts against the plan (capped at 100 per search)." },
 ];
 
 export default function ProfileForm({
@@ -104,6 +103,9 @@ export default function ProfileForm({
 
   const [keywords, setKeywords] = useState(s.keywords.join(", "));
   const [regions, setRegions] = useState<string[]>(s.regions ?? []);
+  const [jobsAccess, setJobsAccess] = useState<"off" | "sample" | "account">(
+    !enabled("thejobsapi") ? "off" : state.theJobsApiSample ? "sample" : "account",
+  );
   const [locations, setLocations] = useState(s.locations.join(", "));
   const toggleRegion = (id: string) =>
     setRegions((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]));
@@ -122,7 +124,6 @@ export default function ProfileForm({
   const [toggles, setToggles] = useState<Record<ToggleKey | "usajobs", boolean>>({
     reed: enabled("reed"),
     jsearch: enabled("jsearch"),
-    thejobsapi: enabled("thejobsapi"),
     themuse: enabled("themuse"),
     adzuna: enabled("adzuna"),
     serpapi: enabled("serpapi"),
@@ -199,7 +200,7 @@ export default function ProfileForm({
       sources: {
         reed: toggles.reed,
         jsearch: toggles.jsearch,
-        thejobsapi: toggles.thejobsapi,
+        thejobsapi: jobsAccess,
         themuse: toggles.themuse,
         adzuna: toggles.adzuna,
         serpapi: toggles.serpapi,
@@ -489,6 +490,24 @@ export default function ProfileForm({
           </div>
         </div>
 
+        <label className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+          The Jobs API
+          <select
+            className={inputClass}
+            value={jobsAccess}
+            onChange={(e) => setJobsAccess(e.target.value === "sample" ? "sample" : e.target.value === "account" ? "account" : "off")}
+          >
+            <option value="off">Off</option>
+            <option value="sample">Try with free sample jobs</option>
+            <option value="account">Connect your account</option>
+          </select>
+          <span className="mt-1 block text-xs font-normal text-zinc-500">
+            {jobsAccess === "account"
+              ? (keyPresent("thejobsapi") ? "Key added. " : "Add your key below. ") + "Search employer postings in the US, Canada, UK, Australia or Germany. Each job counts toward your plan."
+              : "Select the US to try 500 sample jobs refreshed daily. No account or key needed."}
+          </span>
+        </label>
+
         <div>
           <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
             Add a free API key for full, all-industry, country-specific coverage
@@ -630,8 +649,8 @@ const KEY_FIELDS: { env: string; label: string; hint: string; url: string }[] = 
   },
   {
     env: "THEJOBSAPI_KEY",
-    label: "The Jobs API — employer career sites (paid, free trial)",
-    hint: "Jobs straight from employers' own career sites in the US, Canada, UK, Australia and Germany. A paid API with a 14-day free trial — sign up, create a key and paste it here.",
+    label: "The Jobs API (account access only)",
+    hint: "Full search has a free 14-day trial, then requires a subscription. Sample searches never use this key.",
     url: "https://thejobsapi.com/sign-up",
   },
   {

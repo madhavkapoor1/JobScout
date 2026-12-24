@@ -29,6 +29,7 @@ interface ApiJob {
 interface ApiPage {
   jobs: unknown[];
   next_cursor: string | null;
+  sampleSize?: number;
 }
 
 /** Injectable so the tests run offline and without real waits. */
@@ -128,7 +129,8 @@ async function getPage(url: string, key: string, deps: Deps): Promise<ApiPage> {
     try {
       res = await deps.fetch(url, {
         signal: AbortSignal.timeout(15_000),
-        headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+        redirect: "error",
+        headers: key ? { Authorization: `Bearer ${key}`, Accept: "application/json" } : { Accept: "application/json" },
       });
     } catch (err) {
       if (last) throw new Error(err instanceof Error && err.name === "TimeoutError" ? "request timed out" : "network error");
@@ -139,24 +141,29 @@ async function getPage(url: string, key: string, deps: Deps): Promise<ApiPage> {
     const body = (await res.json().catch(() => undefined)) as Record<string, unknown> | undefined;
     if (res.ok) {
       if (!Array.isArray(body?.jobs)) throw new Error(body ? "response contains no jobs list" : "response is not JSON");
-      return { jobs: body.jobs, next_cursor: body.next_cursor ? String(body.next_cursor) : null };
+      const size = (body.sample as { size?: unknown } | undefined)?.size;
+      return {
+        jobs: body.jobs,
+        next_cursor: body.next_cursor ? String(body.next_cursor) : null,
+        sampleSize: typeof size === "number" && Number.isInteger(size) && size >= 0 ? size : undefined,
+      };
     }
 
-    const detail = typeof body?.detail === "string" ? body.detail.replaceAll(key, "[key]").slice(0, 200) : res.status === 429 ? "rate limited" : `HTTP ${res.status}`;
+    const detail = key && typeof body?.detail === "string" ? body.detail.replaceAll(key, "[key]").slice(0, 200) : res.status === 429 ? "rate limited" : `HTTP ${res.status}`;
     // No header must not read as "retry now" (Number(null) is 0).
     const header = res.headers.get("retry-after")?.trim();
     let wait: number | undefined;
     if (header && /^\d+$/.test(header)) wait = Number(header) * 1000;
     else if (header && Number.isFinite(Date.parse(header))) wait = Math.max(0, Date.parse(header) - Date.now());
 
-    if (res.status === 401) {
+    if (key && res.status === 401) {
       throw new AccountError("the API key was rejected. Check THEJOBSAPI_KEY (https://thejobsapi.com/dashboard/keys)");
     }
-    if (res.status === 402) {
+    if (key && res.status === 402) {
       throw new AccountError("free trial has ended. Pick a plan at https://thejobsapi.com/pricing");
     }
-    if (res.status === 403) throw new Error(`${detail} (plans: https://thejobsapi.com/pricing)`);
-    if (res.status === 429 && body?.quota_exceeded) {
+    if (key && res.status === 403) throw new Error(`${detail} (plans: https://thejobsapi.com/pricing)`);
+    if (key && res.status === 429 && body?.quota_exceeded) {
       throw new AccountError(`${body.quota_exceeded} allowance is used up. See https://thejobsapi.com/pricing`);
     }
     const retryable = [429, 502, 503, 504].includes(res.status);
@@ -166,6 +173,40 @@ async function getPage(url: string, key: string, deps: Deps): Promise<ApiPage> {
   }
 }
 
+// The sample accepts one literal title. With multiple keywords, match locally
+// across the shared sample instead of sending a paid-search OR expression.
+async function searchSample(config: AppConfig, deps: Deps): Promise<RawJob[]> {
+  const { keywords, regions, locations, remoteOnly } = config.search;
+  if (!theJobsApiCountries(regions).includes("US")) return [];
+  const terms = keywords.map((k) => k.trim().toLowerCase()).filter(Boolean);
+  if (!terms.length) return [];
+  const city = narrowCity(locations).toLowerCase();
+  const params = new URLSearchParams({ limit: "100" });
+  if (terms.length === 1) params.set("title", terms[0]);
+  if (remoteOnly) params.set("remote", "true");
+  const jobs = new Map<string, RawJob>();
+  const cursors = new Set<string>();
+  let remaining = 500;
+  try {
+    while (remaining > 0) {
+      const page = await getPage(`https://api.thejobsapi.com/v1/demo/jobs?${params}`, "", deps);
+      remaining = Math.min(remaining, page.sampleSize ?? remaining) - page.jobs.length;
+      for (const record of page.jobs) {
+        const job = toRawJob(record, "US", city);
+        if (!job || !terms.some((term) => job.title.toLowerCase().includes(term))) continue;
+        if (city && job.location.toLowerCase().split(",")[0].trim() !== city) continue;
+        jobs.set(job.sourceId ?? job.url, job);
+      }
+      if (!page.next_cursor || cursors.has(page.next_cursor) || !page.jobs.length) break;
+      cursors.add(page.next_cursor);
+      params.set("cursor", page.next_cursor);
+    }
+  } catch (err) {
+    console.warn(`  [thejobsapi] US sample: ${(err as Error).message}`);
+  }
+  return [...jobs.values()];
+}
+
 /** Search each selected country the API covers, within the run's job cap. Never throws. */
 export async function searchTheJobsApi(
   config: AppConfig,
@@ -173,6 +214,7 @@ export async function searchTheJobsApi(
   deps: Deps = { fetch: (u, i) => fetch(u, i), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) },
 ): Promise<RawJob[]> {
   const out: RawJob[] = [];
+  if (config.sources.thejobsapi?.mode === "sample") return searchSample(config, deps);
   key = key.trim();
   if (!key || /\s/.test(key)) {
     console.warn("  [thejobsapi] Check THEJOBSAPI_KEY for missing values or whitespace");
@@ -231,14 +273,10 @@ export async function searchTheJobsApi(
   return out;
 }
 
-/**
- * The Jobs API (https://thejobsapi.com) — postings from employers' own career
- * sites and ATS boards in the US, Canada, UK, Australia and Germany, with full
- * descriptions. Paid, with a 14-day free trial: needs THEJOBSAPI_KEY
- * (https://thejobsapi.com/sign-up). API docs: https://thejobsapi.com/docs/jobs
- */
+/** https://thejobsapi.com/docs/jobs. A saved key is used only for account searches. */
 export const thejobsapi: JobSource = {
   name: "thejobsapi",
-  isEnabled: (c) => c.sources.thejobsapi?.enabled === true && !!env("THEJOBSAPI_KEY"),
-  fetch: (config) => searchTheJobsApi(config, env("THEJOBSAPI_KEY")!),
+  isEnabled: (c) => c.sources.thejobsapi?.enabled === true &&
+    (c.sources.thejobsapi.mode === "sample" || !!env("THEJOBSAPI_KEY")),
+  fetch: (config) => searchTheJobsApi(config, config.sources.thejobsapi?.mode === "sample" ? "" : env("THEJOBSAPI_KEY") ?? ""),
 };

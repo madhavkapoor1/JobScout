@@ -52,7 +52,7 @@ export interface ProfilePayload {
     adzuna: boolean;
     serpapi: boolean;
     jsearch: boolean;
-    thejobsapi: boolean;
+    thejobsapi: "off" | "account" | "sample";
     greenhouse: string[];
     lever: string[];
     ashby: string[];
@@ -423,7 +423,8 @@ function mergeConfig(current: AppConfig, p: ProfilePayload): AppConfig {
       },
       jsearch: { enabled: !!p.sources.jsearch },
       thejobsapi: {
-        enabled: !!p.sources.thejobsapi,
+        enabled: p.sources.thejobsapi === "sample" || p.sources.thejobsapi === "account",
+        mode: p.sources.thejobsapi === "sample" ? "sample" : "account",
         maxJobs: current.sources.thejobsapi?.maxJobs,
       },
     },

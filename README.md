@@ -134,7 +134,7 @@ self-disables (logged, never fatal) when it lacks a key or config.
 | `adzuna` | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Broad all-industry aggregator; auto-targets your chosen countries (UK, Canada, India, US, Australia, Germany, Singapore, NZ) |
 | `reed` | `REED_API_KEY` | Reed.co.uk — best UK coverage incl. legal & on-site firms |
 | `usajobs` | `USAJOBS_API_KEY`, `USAJOBS_EMAIL` | US federal jobs (off by default) |
-| `thejobsapi` | `THEJOBSAPI_KEY` | [The Jobs API](https://thejobsapi.com) — postings from employers' own career sites and ATS boards in the US, Canada, UK, Australia and Germany, with full descriptions. **Paid, with a 14-day free trial** (off by default) |
+| `thejobsapi` | Optional `THEJOBSAPI_KEY` | The [Jobs API](https://thejobsapi.com/) provides employer postings with full descriptions. Off by default. |
 
 > **Company career-page starter packs:** in Profile → *Company career pages*, one-click buttons
 > (Tech, Fintech, UK, AI, Health) add batches of well-known companies' ATS handles — the cleanest,
@@ -150,13 +150,12 @@ relevant key:
 3. Tick the source in the Profile tab and search again. The tab shows a "✓ key added" /
    "key needed" badge next to each keyed source.
 
-**The Jobs API (paid):** unlike the keys above, [The Jobs API](https://thejobsapi.com) is a paid
-service with a 14-day free trial ([sign up](https://thejobsapi.com/sign-up),
-[pricing](https://thejobsapi.com/pricing)). It stays off until you tick it *and* add
-`THEJOBSAPI_KEY`. It searches job titles for your keywords in each selected country it covers (US,
-Canada, UK, Australia, Germany) and is skipped when none of those is selected. Every job it returns
-counts against your plan, so one search fetches at most 100 jobs in total — change that with
-`sources.thejobsapi.maxJobs` in your profile's `config.json`.
+**The Jobs API** is optional. In Profile → Which job sources, choose one of these settings.
+
+- **Try with free sample jobs** uses a [shared sample of 500 US jobs](https://api.thejobsapi.com/v1/demo/jobs?limit=3) refreshed daily at midnight UTC. Select the US and try a broad title like `driver`. No signup or key is needed. A saved key stays unused.
+- **Connect your account** uses `THEJOBSAPI_KEY` for the US, Canada, UK, Australia and Germany. There's a [free 14-day trial](https://thejobsapi.com/sign-up), then a [subscription](https://thejobsapi.com/pricing). Every job fetched counts toward your plan. The default cap is 100 jobs per search across selected countries (`sources.thejobsapi.maxJobs`).
+
+For the CLI, set `sources.thejobsapi` to `{"enabled":true,"mode":"sample"}` or use `"mode":"account"` with your key.
 
 **AI-written cover letters:** add an `ANTHROPIC_API_KEY` in the same section and every prepared
 cover letter is written by Claude for that specific job (~a penny per letter). Without it,

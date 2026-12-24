@@ -212,3 +212,44 @@ test("search: results survive the pipeline's own filters", async () => {
   const kept = raw.map((r) => scoreJob(finalize(r, new Date().toISOString()), config)).filter((j) => passesFilters(j, config));
   assert.deepEqual(kept.map((j) => j.title), ["Paralegal 1"]);
 });
+
+test("US sample paginates without sending a saved key or paid filters", async () => {
+  const config = cfg({ regions: ["us", "canada"], keywords: ["Driver"], remoteOnly: true, maxAgeDays: 7 });
+  config.sources.thejobsapi = { enabled: true, mode: "sample" };
+  const driver = (id: number) => apiJob(id, { title: "Delivery driver", remote: true, locations: [] });
+  const { calls, deps } = stub([page([driver(1)], "more"), page([driver(1), driver(2)], "more")]);
+  assert.equal(thejobsapi.isEnabled(config), true);
+  assert.equal((await searchTheJobsApi(config, KEY, deps)).length, 2);
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.equal(call.auth, undefined);
+    assert.equal(new URL(call.href).pathname, "/v1/demo/jobs");
+    assert.equal(call.params.get("title"), "driver");
+    assert.equal(call.params.get("remote"), "true");
+    assert.equal(call.params.has("country") || call.params.has("window"), false);
+  }
+  assert.equal(calls[1].params.get("cursor"), "more");
+});
+
+test("sample matches multiple titles and city locally, and respects sample size", async () => {
+  const config = cfg({ regions: ["us"], locations: ["Austin"] });
+  config.sources.thejobsapi = { enabled: true, mode: "sample" };
+  const jobs = ["Legal Assistant", "Driver", "Paralegal"].map((title, i) =>
+    apiJob(i, { title, locations: [{ city: i === 2 ? "Austinburg" : "Austin", state: "TX" }] }));
+  const { calls, deps } = stub([Response.json({ sample: { size: 3 }, jobs, next_cursor: "extra" })]);
+  assert.deepEqual((await searchTheJobsApi(config, "", deps)).map((j) => j.title), ["Legal Assistant"]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].params.has("title") || calls[0].params.has("city"), false);
+});
+
+test("sample requires US selection and never falls back to a saved key", async () => {
+  const config = cfg();
+  config.sources.thejobsapi = { enabled: true, mode: "sample" };
+  const { calls, deps } = stub([problem(403, {})]);
+  assert.deepEqual(await searchTheJobsApi(config, KEY, deps), []);
+  assert.equal(calls.length, 0);
+  config.search.regions = ["us"];
+  assert.deepEqual(await searchTheJobsApi(config, KEY, deps), []);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].auth, undefined);
+});

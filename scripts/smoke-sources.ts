@@ -31,7 +31,7 @@ const config: AppConfig = {
   },
 };
 
-const KEYLESS = ["remotive", "remoteok", "arbeitnow", "jobicy", "himalayas", "themuse", "customfeeds"];
+const KEYLESS = ["remotive", "remoteok", "arbeitnow", "jobicy", "himalayas", "themuse", "customfeeds", "thejobsapi"];
 
 async function main() {
   loadEnv();
@@ -47,12 +47,18 @@ async function main() {
 
   for (const source of ALL_SOURCES) {
     if (!KEYLESS.includes(source.name)) continue;
-    if (!source.isEnabled(config)) {
+    // Use the keyless US sample even if a key exists in the local environment.
+    const query: AppConfig = source.name === "thejobsapi" ? {
+      ...config,
+      search: { ...config.search, regions: ["us"], keywords: ["driver"] },
+      sources: { thejobsapi: { enabled: true, mode: "sample" } },
+    } : config;
+    if (!source.isEnabled(query)) {
       results.push({ name: source.name, count: 0, ok: true, note: "disabled (skipped)" });
       continue;
     }
     try {
-      const jobs = await source.fetch(config);
+      const jobs = await source.fetch(query);
       // Sanity-check the shape of the first job, not just the count.
       const sample = jobs[0];
       const wellFormed = !sample || (typeof sample.title === "string" && typeof sample.url === "string");
