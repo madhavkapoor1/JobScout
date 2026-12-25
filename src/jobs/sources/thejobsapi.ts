@@ -46,8 +46,7 @@ const COUNTRY_NAMES: Record<string, string> = {
   DE: "Germany",
 };
 
-// Salary.period has no weekly value, so weekly pay is left out rather than mislabelled.
-const PERIODS: Record<string, Salary["period"]> = { HOUR: "hour", DAY: "day", MONTH: "month", YEAR: "year" };
+const PERIODS: Record<string, Salary["period"]> = { HOUR: "hour", DAY: "day", WEEK: "week", MONTH: "month", YEAR: "year" };
 
 // Every job returned counts against the user's plan, so cap what one run can fetch.
 const DEFAULT_MAX_JOBS = 100;
@@ -103,8 +102,8 @@ export function toRawJob(record: unknown, country: string, city = ""): RawJob | 
     return undefined;
   }
   const period = PERIODS[j.salary?.period ?? ""];
-  const min = j.salary?.min ?? undefined;
-  const max = j.salary?.max ?? undefined;
+  const min = j.salary?.min && j.salary.min > 0 ? j.salary.min : undefined;
+  const max = j.salary?.max && j.salary.max > 0 ? j.salary.max : undefined;
   return {
     source: "thejobsapi",
     sourceId: j.id != null ? String(j.id) : undefined,

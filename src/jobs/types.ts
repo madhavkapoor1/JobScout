@@ -6,7 +6,7 @@ export interface Salary {
   min?: number;
   max?: number;
   currency?: string;
-  period?: "year" | "month" | "hour" | "day";
+  period?: "year" | "month" | "hour" | "day" | "week";
 }
 
 /** A normalized job posting. Every source maps its raw payload into this shape. */

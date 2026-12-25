@@ -87,9 +87,11 @@ test("toRawJob: maps a record, names the country, follows the searched city", ()
   assert.equal(toRawJob(apiJob(1, { apply_url: "https://apply.example.com/1" }), "CA")!.url, "https://apply.example.com/1");
 });
 
-test("toRawJob: weekly pay is dropped, unusable records are rejected", () => {
+test("toRawJob: weekly pay keeps its period, unusable records are rejected", () => {
   const weekly = { min: 900, max: 1100, currency: "GBP", period: "WEEK" };
-  assert.equal(toRawJob(apiJob(1, { salary: weekly }), "GB")!.salary, undefined);
+  assert.deepEqual(toRawJob(apiJob(1, { salary: weekly }), "GB")!.salary, { ...weekly, period: "week" });
+  const ceiling = toRawJob(apiJob(1, { salary: { ...weekly, min: 0 } }), "GB")!.salary;
+  assert.deepEqual(ceiling, { ...weekly, min: undefined, period: "week" });
   assert.equal(toRawJob(apiJob(1, { salary: null }), "GB")!.salary, undefined);
   for (const bad of [null, "job", apiJob(1, { title: " " }), apiJob(1, { url: null }), apiJob(1, { url: "javascript:x" })]) {
     assert.equal(toRawJob(bad, "US"), undefined);
