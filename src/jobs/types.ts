@@ -6,7 +6,7 @@ export interface Salary {
   min?: number;
   max?: number;
   currency?: string;
-  period?: "year" | "month" | "hour" | "day";
+  period?: "year" | "month" | "hour" | "day" | "week";
 }
 
 /** A normalized job posting. Every source maps its raw payload into this shape. */
@@ -138,6 +138,12 @@ export interface SourcesConfig {
   serpapi?: { enabled: boolean; location?: string };
   /** JSearch (RapidAPI) — aggregates LinkedIn/Indeed/Glassdoor via Google for Jobs. */
   jsearch?: { enabled: boolean };
+  /**
+   * The Jobs API offers a keyless US sample or full account access in
+   * the US, Canada, UK, Australia and Germany. Each account result counts against
+   * the plan, so `maxJobs` caps what one discovery run fetches (default 100).
+   */
+  thejobsapi?: { enabled: boolean; mode?: "sample" | "account"; maxJobs?: number };
 }
 
 export interface AppConfig {

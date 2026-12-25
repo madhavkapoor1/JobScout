@@ -103,6 +103,9 @@ export default function ProfileForm({
 
   const [keywords, setKeywords] = useState(s.keywords.join(", "));
   const [regions, setRegions] = useState<string[]>(s.regions ?? []);
+  const [jobsAccess, setJobsAccess] = useState<"off" | "sample" | "account">(
+    !enabled("thejobsapi") ? "off" : state.theJobsApiSample ? "sample" : "account",
+  );
   const [locations, setLocations] = useState(s.locations.join(", "));
   const toggleRegion = (id: string) =>
     setRegions((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]));
@@ -197,6 +200,7 @@ export default function ProfileForm({
       sources: {
         reed: toggles.reed,
         jsearch: toggles.jsearch,
+        thejobsapi: jobsAccess,
         themuse: toggles.themuse,
         adzuna: toggles.adzuna,
         serpapi: toggles.serpapi,
@@ -486,6 +490,24 @@ export default function ProfileForm({
           </div>
         </div>
 
+        <label className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+          The Jobs API
+          <select
+            className={inputClass}
+            value={jobsAccess}
+            onChange={(e) => setJobsAccess(e.target.value === "sample" ? "sample" : e.target.value === "account" ? "account" : "off")}
+          >
+            <option value="off">Off</option>
+            <option value="sample">Try with free sample jobs</option>
+            <option value="account">Connect your account</option>
+          </select>
+          <span className="mt-1 block text-xs font-normal text-zinc-500">
+            {jobsAccess === "account"
+              ? (keyPresent("thejobsapi") ? "Key added. " : "Add your key below. ") + "Search employer postings in the US, Canada, UK, Australia or Germany. Each job counts toward your plan."
+              : "Select the US to try 500 sample jobs refreshed daily. No account or key needed."}
+          </span>
+        </label>
+
         <div>
           <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
             Add a free API key for full, all-industry, country-specific coverage
@@ -626,6 +648,12 @@ const KEY_FIELDS: { env: string; label: string; hint: string; url: string }[] = 
     url: "https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch",
   },
   {
+    env: "THEJOBSAPI_KEY",
+    label: "The Jobs API (account access only)",
+    hint: "Full search has a free 14-day trial, then requires a subscription. Sample searches never use this key.",
+    url: "https://thejobsapi.com/sign-up",
+  },
+  {
     env: "ANTHROPIC_API_KEY",
     label: "Claude (Anthropic) — AI cover letters",
     hint: "With this key, each cover letter is written by AI for that specific job (≈ a penny per letter). Without it, letters use the standard template.",
@@ -668,9 +696,10 @@ function ApiKeysSection({
         real listings for whatever field and country you set in your profile, anywhere in the world.
       </div>
       <p className="text-xs text-zinc-500">
-        Each key is free (or has a free tier) and takes about two minutes to get — click a name to
-        open its signup page. Keys are stored only on this computer and shared by everyone using
-        this app. Saved keys are never shown; paste a new value to replace one.
+        Each key is free (or has a free tier) unless marked paid, and takes about two minutes to
+        get — click a name to open its signup page. Keys are stored only on this computer and
+        shared by everyone using this app. Saved keys are never shown; paste a new value to
+        replace one.
       </p>
       <div className="space-y-3">
         {KEY_FIELDS.map(({ env, label, hint, url }) => (

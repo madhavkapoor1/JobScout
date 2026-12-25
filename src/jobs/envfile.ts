@@ -15,6 +15,7 @@ export const MANAGED_ENV_KEYS = [
   "ADZUNA_APP_KEY",
   "SERPAPI_KEY",
   "JSEARCH_API_KEY",
+  "THEJOBSAPI_KEY",
   "ANTHROPIC_API_KEY",
 ] as const;
 

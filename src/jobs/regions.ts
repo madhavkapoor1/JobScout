@@ -3,6 +3,7 @@
  * choice onto the concrete knobs each source needs:
  *   - `adzunaCountry`  → Adzuna's per-country API path (undefined = no Adzuna coverage)
  *   - `googleLocation` → SerpAPI / Google Jobs `location` string (undefined = worldwide)
+ *   - `theJobsApiCountry` → The Jobs API `country` code (undefined = not covered)
  *   - `matchTerms`     → strings used to recognise this region in a job's location text
  *
  * `search.regions` holds the selected ids (e.g. ["uk", "global"]). Sources read
@@ -17,6 +18,8 @@ export interface RegionDef {
   adzunaCountry?: string;
   /** Location string for Google Jobs via SerpAPI ("" / undefined = worldwide). */
   googleLocation?: string;
+  /** The Jobs API country code, when it covers the region ("US", "CA", "GB", "AU", "DE"). */
+  theJobsApiCountry?: string;
   /** Lowercase substrings that mark a job's `location` as belonging to this region. */
   matchTerms: string[];
 }
@@ -27,6 +30,7 @@ export const REGIONS: RegionDef[] = [
     label: "United Kingdom",
     adzunaCountry: "gb",
     googleLocation: "United Kingdom",
+    theJobsApiCountry: "GB",
     matchTerms: [
       "united kingdom", "uk", "u.k.", "great britain", "britain", "england",
       "scotland", "wales", "northern ireland", "london", "manchester",
@@ -38,6 +42,7 @@ export const REGIONS: RegionDef[] = [
     label: "Canada",
     adzunaCountry: "ca",
     googleLocation: "Canada",
+    theJobsApiCountry: "CA",
     matchTerms: [
       "canada", "canadian", "toronto", "vancouver", "montreal", "montréal",
       "ottawa", "calgary", "edmonton", "ontario", "quebec", "québec",
@@ -70,6 +75,7 @@ export const REGIONS: RegionDef[] = [
     label: "United States",
     adzunaCountry: "us",
     googleLocation: "United States",
+    theJobsApiCountry: "US",
     matchTerms: [
       "united states", "usa", "u.s.", "u.s.a", "new york", "san francisco",
       "california", "texas", "seattle", "boston", "austin", "chicago",
@@ -81,6 +87,7 @@ export const REGIONS: RegionDef[] = [
     label: "Australia",
     adzunaCountry: "au",
     googleLocation: "Australia",
+    theJobsApiCountry: "AU",
     matchTerms: [
       "australia", "australian", "sydney", "melbourne", "brisbane", "perth",
       "adelaide", "canberra", "nsw", "victoria", "queensland",
@@ -91,6 +98,7 @@ export const REGIONS: RegionDef[] = [
     label: "Germany",
     adzunaCountry: "de",
     googleLocation: "Germany",
+    theJobsApiCountry: "DE",
     matchTerms: [
       "germany", "german", "deutschland", "berlin", "munich", "münchen",
       "hamburg", "frankfurt", "cologne", "köln", "stuttgart",
@@ -138,6 +146,11 @@ export function getRegions(ids: string[] | undefined): RegionDef[] {
 /** Adzuna country codes for the selected regions (deduped, Adzuna-covered only). */
 export function adzunaCountries(ids: string[] | undefined): string[] {
   return [...new Set(getRegions(ids).map((r) => r.adzunaCountry).filter((c): c is string => !!c))];
+}
+
+/** The Jobs API country codes for the selected regions (deduped, covered regions only). */
+export function theJobsApiCountries(ids: string[] | undefined): string[] {
+  return [...new Set(getRegions(ids).map((r) => r.theJobsApiCountry).filter((c): c is string => !!c))];
 }
 
 /**

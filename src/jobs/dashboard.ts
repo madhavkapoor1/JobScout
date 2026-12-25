@@ -60,6 +60,7 @@ export interface DashboardState {
   profile: Profile;
   search: SearchConfig;
   sources: SourceState[];
+  theJobsApiSample: boolean;
   /** ATS company handles + custom feed URLs currently configured, so the form can round-trip them. */
   sourceCompanies: {
     greenhouse: string[];
@@ -91,6 +92,7 @@ const SOURCE_KEYS: Record<string, string[]> = {
   adzuna: ["ADZUNA_APP_ID", "ADZUNA_APP_KEY"],
   serpapi: ["SERPAPI_KEY"],
   jsearch: ["JSEARCH_API_KEY"],
+  thejobsapi: ["THEJOBSAPI_KEY"],
   usajobs: ["USAJOBS_API_KEY", "USAJOBS_EMAIL"],
 };
 
@@ -149,7 +151,8 @@ export function getDashboardState(): DashboardState {
   queue.sort((a, b) => b.score - a.score);
 
   const sources: SourceState[] = ALL_SOURCES.map((s) => {
-    const keyVars = SOURCE_KEYS[s.name];
+    const keyVars = s.name === "thejobsapi" && config.sources.thejobsapi?.mode === "sample"
+      ? undefined : SOURCE_KEYS[s.name];
     const keyPresent = keyVars ? keyVars.every((k) => !!env(k)) : true;
     const cfg = (config.sources as Record<string, { enabled?: boolean } | undefined>)[s.name];
     // For keyed sources the config flag is the user's intent regardless of the
@@ -167,6 +170,7 @@ export function getDashboardState(): DashboardState {
   return {
     profile: config.profile,
     search: config.search,
+    theJobsApiSample: config.sources.thejobsapi?.mode === "sample",
     sources,
     sourceCompanies: {
       greenhouse: config.sources.greenhouse?.companies ?? [],

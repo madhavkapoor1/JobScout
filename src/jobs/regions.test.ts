@@ -4,6 +4,7 @@ import {
   getRegions,
   adzunaCountries,
   googleLocations,
+  theJobsApiCountries,
   includesGlobal,
   locationInRegions,
 } from "./regions.ts";
@@ -18,6 +19,14 @@ test("adzunaCountries: only Adzuna-covered regions, deduped", () => {
   // Dubai (no UAE endpoint) and Global (worldwide) contribute no country code.
   assert.deepEqual(adzunaCountries(["uk", "canada", "india", "dubai", "global"]), ["gb", "ca", "in"]);
   assert.deepEqual(adzunaCountries(["dubai", "global"]), []);
+});
+
+test("theJobsApiCountries: only the five covered countries, in selection order, deduped", () => {
+  assert.deepEqual(theJobsApiCountries(["uk", "canada", "us", "australia", "germany"]), ["GB", "CA", "US", "AU", "DE"]);
+  // India, Dubai, Ireland, Singapore, New Zealand and Global are not covered.
+  assert.deepEqual(theJobsApiCountries(["india", "dubai", "ireland", "singapore", "newzealand", "global"]), []);
+  assert.deepEqual(theJobsApiCountries(["canada", "india", "canada"]), ["CA"]);
+  assert.deepEqual(theJobsApiCountries(undefined), []);
 });
 
 test("googleLocations: one entry per region, worldwide is undefined", () => {
